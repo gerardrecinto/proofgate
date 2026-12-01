@@ -101,6 +101,20 @@ The key-generation command needs OpenSSL. Keep the key out of version control. T
 - The gateway's gate has a test for each way to get through it: no approval, an approval for a different change, the wrong key, no key configured.
 - CI also builds the WebAssembly prover and checks it against the CLI, and fails if the compiled examples are stale.
 
+## Verify a release
+
+Each release has `SHA256SUMS` and `SHA256SUMS.asc`, a PGP signature made with the release signing key in [`release-signing-key.asc`](release-signing-key.asc). Key fingerprint: `2E2B 3624 9A63 F824 1934  B6CF 0162 AE8B BEF8 D486`.
+
+```bash
+gh release download "$(gh release view --repo gerardrecinto/proofgate --json tagName -q .tagName)" --repo gerardrecinto/proofgate
+curl -sO https://raw.githubusercontent.com/gerardrecinto/proofgate/main/release-signing-key.asc
+gpg --import release-signing-key.asc
+gpg --verify SHA256SUMS.asc SHA256SUMS
+shasum -a 256 -c SHA256SUMS
+```
+
+`gpg --verify` should say `Good signature` and show the fingerprint above. A good signature proves the checksums file was signed by whoever holds that key, so compare the fingerprint with the one in other places you trust before relying on it. Then `shasum -a 256 -c` checks that your downloaded files match. Releases before the one that added `SHA256SUMS.asc` were signed after the fact, from checksums that matched the published files.
+
 ## Limits
 
 Dimensions are finite and enumerated, and the model is first-match with default deny. There are no ranges or regexes, so bucket them into values. A green result means the policy you wrote does what the invariants say over the dimensions you declared, nothing more. See [docs/DESIGN.md](docs/DESIGN.md) for the algorithm, the limits and the prior art.
